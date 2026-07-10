@@ -53,3 +53,18 @@ print(f"\nFound {len(shots)} shots\n")
 
 for shot in shots[:10]:
     print(shot)
+
+from fairway_ai.analytics import club_statistics
+
+print("\nClub statistics\n")
+
+stats = club_statistics(shots)
+
+for stat in stats:
+    print(
+        f"{stat.club:12}"
+        f" {stat.shots:2} shots"
+        f" | avg {stat.average_distance:6.1f} m"
+        f" | longest {stat.longest_distance:3} m"
+        f" | good {stat.good_percentage:5.1f}%"
+    )

@@ -36,13 +36,10 @@ class Golf4WatchClient:
     def login(self, email: str, password: str) -> None:
         """
         Authenticate with Golf4Watch.
-
-        Raises:
-            AuthenticationError: if login fails.
         """
 
         #
-        # Step 1: Download the login page.
+        # Download login page.
         #
         response = self._session.get(f"{self.BASE_URL}/login")
         response.raise_for_status()
@@ -59,9 +56,6 @@ class Golf4WatchClient:
                 "Unable to locate CSRF token."
             )
 
-        #
-        # Step 2: Submit credentials.
-        #
         payload = {
             "_token": token["content"],
             "email": email,
@@ -100,21 +94,10 @@ class Golf4WatchClient:
     def get(self, path: str) -> str:
         """
         Download an authenticated page.
-
-        Args:
-            path:
-                Example:
-                    /rounds
-                    /rounds/337410
-
-        Returns:
-            HTML as a string.
         """
 
         if not self.logged_in:
-            raise AuthenticationError(
-                "Not logged in."
-            )
+            raise AuthenticationError("Not logged in.")
 
         response = self._session.get(
             f"{self.BASE_URL}{path}"
@@ -124,10 +107,41 @@ class Golf4WatchClient:
 
         return response.text
 
-    def get_rounds_page(self) -> str:
-        """Return the HTML for the rounds overview page."""
-        return self.get("/rounds")
+    def get_rounds_page(self, page: int = 1) -> str:
+        """
+        Download one page of the rounds overview.
+        """
+
+        if page == 1:
+            return self.get("/rounds")
+
+        return self.get(f"/rounds?page={page}")
+
+    def get_all_rounds_pages(self) -> list[str]:
+        """
+        Download all pages of the rounds overview.
+        """
+
+        pages: list[str] = []
+
+        page = 1
+
+        while True:
+
+            html = self.get_rounds_page(page)
+
+            pages.append(html)
+
+            if 'rel="next"' not in html:
+                break
+
+            page += 1
+
+        return pages
 
     def get_round_page(self, round_id: int) -> str:
-        """Return the HTML for a single round."""
+        """
+        Download a single round.
+        """
+
         return self.get(f"/rounds/{round_id}")
