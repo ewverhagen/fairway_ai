@@ -1,24 +1,31 @@
 from fairway_ai.database import Database
 from fairway_ai.repository import Repository
 
-db = Database()
 
-repo = Repository(db)
+def main():
 
-shots = repo.get_shots_with_rounds(
-    club="Driver",
-    good=True,
-)
+    db = Database()
 
-print(f"{len(shots)} good driver shots\n")
+    try:
 
-for shot in shots[:10]:
+        repo = Repository(db)
 
-    print(
-        shot.played_at.date(),
-        shot.course,
-        shot.score,
-        f"{shot.distance}m",
-    )
+        shots = repo.get_shots_with_rounds(
+            club="Driver",
+        )
 
-db.close()
+        print()
+
+        print(f"Driver shots: {len(shots)}")
+
+        print()
+
+        for shot in shots[:10]:
+            print(shot)
+
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

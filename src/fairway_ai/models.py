@@ -50,12 +50,15 @@ class ShotWithRound:
     id: int
 
     hole: int
+    hole_index: int
+
     club: str
     distance: int
     good: bool
 
     lat_start: float
     lon_start: float
+
     lat_end: float
     lon_end: float
 
@@ -63,3 +66,23 @@ class ShotWithRound:
     played_at: datetime
     course: str
     score: int
+
+@dataclass(slots=True)
+class NormalizedShot:
+    """
+    A golf shot expressed in a local coordinate system.
+
+    forward:
+        Distance along the intended shot direction.
+
+    lateral:
+        Distance left (-) or right (+) of the intended shot direction.
+    """
+
+    club: str
+
+    forward: float
+    lateral: float
+
+    distance: float
+    good: bool

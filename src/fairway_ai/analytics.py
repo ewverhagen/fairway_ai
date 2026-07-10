@@ -11,31 +11,18 @@ from fairway_ai.models import Shot
 from fairway_ai.repository import Repository
 
 
-@dataclass
-class ClubStatistics:
-    club: str
+@dataclass(slots=True)
+class ShotStatistics:
     shots: int
-    average_distance: float
-    median_distance: float
-    longest_distance: int
-    shortest_distance: int
+    average: float
+    median: float
+    shortest: int
+    longest: int
     good_shots: int
     good_percentage: float
 
 
-@dataclass
-class CareerSummary:
-    rounds: int
-    total_shots: int
-    average_score: float
-    best_score: int
-    worst_score: int
-
-
 class CareerAnalytics:
-    """
-    High-level analytics built on top of the Repository.
-    """
 
     def __init__(self, repository: Repository):
         self.repo = repository
@@ -44,73 +31,68 @@ class CareerAnalytics:
     # Career
     # ---------------------------------------------------------
 
-    def career_summary(self) -> CareerSummary:
+    def career_summary(self):
 
         rounds = self.repo.get_rounds()
 
         scores = [r.score for r in rounds]
 
-        return CareerSummary(
-            rounds=len(rounds),
-            total_shots=self.repo.shot_count(),
-            average_score=mean(scores),
-            best_score=min(scores),
-            worst_score=max(scores),
+        return {
+            "rounds": len(rounds),
+            "shots": self.repo.shot_count(),
+            "average_score": mean(scores),
+            "best_score": min(scores),
+            "worst_score": max(scores),
+        }
+
+    # ---------------------------------------------------------
+    # Statistics engine
+    # ---------------------------------------------------------
+
+    def statistics(
+        self,
+        club: str | None = None,
+        minimum_distance: int | None = None,
+        maximum_distance: int | None = None,
+        good: bool | None = None,
+    ) -> ShotStatistics:
+
+        shots = self.repo.get_shots(
+            club=club,
+            minimum_distance=minimum_distance,
+            maximum_distance=maximum_distance,
+            good=good,
         )
 
-    # ---------------------------------------------------------
-    # Clubs
-    # ---------------------------------------------------------
-
-    def club_statistics(self, club: str) -> ClubStatistics:
-
-        shots = self.repo.get_shots(club=club)
-
         if not shots:
-            raise ValueError(f"No shots found for '{club}'.")
+            raise ValueError("No matching shots.")
 
         distances = [s.distance for s in shots]
-        good_shots = [s for s in shots if s.good]
 
-        return ClubStatistics(
-            club=club,
+        good_shots = sum(s.good for s in shots)
+
+        return ShotStatistics(
             shots=len(shots),
-            average_distance=mean(distances),
-            median_distance=median(distances),
-            longest_distance=max(distances),
-            shortest_distance=min(distances),
-            good_shots=len(good_shots),
-            good_percentage=100 * len(good_shots) / len(shots),
+            average=mean(distances),
+            median=median(distances),
+            shortest=min(distances),
+            longest=max(distances),
+            good_shots=good_shots,
+            good_percentage=good_shots / len(shots) * 100,
         )
 
     # ---------------------------------------------------------
     # Helpers
     # ---------------------------------------------------------
 
-    def average_distance(self, club: str) -> float:
+    def clubs(self):
 
-        shots = self.repo.get_shots(club=club)
+        clubs = {
+            shot.club
+            for shot in self.repo.get_all_shots()
+        }
 
-        return mean(s.distance for s in shots)
-
-    def median_distance(self, club: str) -> float:
-
-        shots = self.repo.get_shots(club=club)
-
-        return median(s.distance for s in shots)
-
-    def good_percentage(self, club: str) -> float:
-
-        shots = self.repo.get_shots(club=club)
-
-        if not shots:
-            return 0.0
-
-        return (
-            len([s for s in shots if s.good])
-            / len(shots)
-            * 100
-        )
+        return sorted(clubs)
 
     def longest_shots(
         self,
@@ -125,9 +107,3 @@ class CareerAnalytics:
             key=lambda s: s.distance,
             reverse=True,
         )[:count]
-
-    def clubs(self) -> list[str]:
-
-        shots = self.repo.get_all_shots()
-
-        return sorted({shot.club for shot in shots})
