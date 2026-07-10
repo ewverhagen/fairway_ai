@@ -36,3 +36,30 @@ class Shot:
 
     lat_end: float
     lon_end: float
+
+from dataclasses import dataclass
+from datetime import datetime
+
+
+@dataclass(slots=True)
+class ShotWithRound:
+    """
+    A shot enriched with round information.
+    """
+
+    id: int
+
+    hole: int
+    club: str
+    distance: int
+    good: bool
+
+    lat_start: float
+    lon_start: float
+    lat_end: float
+    lon_end: float
+
+    round_id: int
+    played_at: datetime
+    course: str
+    score: int
