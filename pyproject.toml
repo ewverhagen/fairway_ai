@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fairway-ai"
+version = "0.1.0"
+description = "Golf analytics platform"
+requires-python = ">=3.12"
+
+dependencies = [
+    "beautifulsoup4",
+    "lxml",
+    "python-dotenv",
+    "requests",
+    "rich",
+    "sqlalchemy",
+    "typer",
+]
+
+[project.scripts]
+fairway = "fairway_ai.cli:app"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

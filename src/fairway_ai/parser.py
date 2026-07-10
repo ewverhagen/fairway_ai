@@ -1,0 +1,1 @@
+def parse_rounds(html: str) -> list[RoundSummary]:
