@@ -1,9 +1,0 @@
-README.md
-pyproject.toml
-src/fairway_ai/__init__.py
-src/fairway_ai.egg-info/PKG-INFO
-src/fairway_ai.egg-info/SOURCES.txt
-src/fairway_ai.egg-info/dependency_links.txt
-src/fairway_ai.egg-info/entry_points.txt
-src/fairway_ai.egg-info/requires.txt
-src/fairway_ai.egg-info/top_level.txt

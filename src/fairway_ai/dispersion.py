@@ -18,7 +18,7 @@ from fairway_ai.vector import (
 )
 
 
-@dataclass(slots=True)
+@dataclass
 class Dispersion:
     """
     Dispersion statistics for a collection of shots.

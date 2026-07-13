@@ -11,7 +11,7 @@ from fairway_ai.models import Shot
 from fairway_ai.repository import Repository
 
 
-@dataclass(slots=True)
+@dataclass
 class ShotStatistics:
     shots: int
     average: float

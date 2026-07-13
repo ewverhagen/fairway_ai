@@ -24,7 +24,7 @@ from fairway_ai.geometry import (
 from fairway_ai.vector import ShotVector
 
 
-@dataclass(slots=True)
+@dataclass
 class NormalizedShot:
     """
     A shot expressed relative to its target line.

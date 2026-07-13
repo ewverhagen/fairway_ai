@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from fairway_ai.analytics import CareerAnalytics
 
 
-@dataclass(slots=True)
+@dataclass
 class ClubProfile:
     """
     Statistics describing a single club.

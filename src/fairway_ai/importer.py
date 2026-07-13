@@ -1,5 +1,11 @@
 """
-Import cached Golf4Watch HTML into the SQLite database.
+Importer for Golf4Watch HTML exports.
+
+Reads HTML round files and stores:
+- rounds
+- shots
+
+into the Fairway AI database.
 """
 
 from __future__ import annotations
@@ -7,29 +13,183 @@ from __future__ import annotations
 from pathlib import Path
 
 from fairway_ai.database import Database
-from fairway_ai.models import RoundSummary
-from fairway_ai.parser import parse_shots
+from fairway_ai.models import (
+    RoundSummary,
+    Hole,
+    Shot,
+)
+
+from fairway_ai.parser import (
+    parse_rounds,
+    parse_holes,
+    parse_shots,
+)
+
 
 
 class Importer:
-    """Imports cached Golf4Watch HTML into SQLite."""
+    """
+    Imports Golf4Watch HTML data into SQLite.
+    """
 
-    def __init__(self, db: Database):
-        self.db = db
-
-    def import_round(
+    def __init__(
         self,
-        summary: RoundSummary,
-        html: str,
-    ) -> None:
+        database: Database,
+    ):
+
+        self.database = database
+
+
+
+    # ---------------------------------------------------------
+    # Import folder
+    # ---------------------------------------------------------
+
+    def import_folder(
+        self,
+        folder: str,
+    ):
+
+        folder_path = Path(folder)
+
+
+        html_files = list(
+            folder_path.glob("*.html")
+        )
+
+
+        for file in html_files:
+
+            self.import_file(
+                file
+            )
+
+
+
+    # ---------------------------------------------------------
+    # Import single file
+    # ---------------------------------------------------------
+
+    def import_file(
+        self,
+        file: Path,
+    ):
+
+        html = file.read_text(
+            encoding="utf-8"
+        )
+
+
+        rounds = parse_rounds(
+            html
+        )
+
+
+        for round_summary in rounds:
+
+
+            self.insert_round(
+                round_summary
+            )
+
+
+            holes = parse_holes(
+
+                html,
+
+                round_summary.id
+
+            )
+
+
+            self.insert_holes(
+                holes
+            )
+
+
+            shots = parse_shots(
+
+                html,
+
+                round_summary.id
+
+            )
+
+
+            self.insert_shots(
+                shots
+            )
+
+
+    # ---------------------------------------------------------
+    # Import round summaries
+    # ---------------------------------------------------------
+
+    def import_directory(
+        self,
+        summaries: list[RoundSummary],
+    ):
         """
-        Import one round.
+        Import downloaded Golf4Watch HTML files.
         """
 
-        #
-        # Insert/update round.
-        #
-        self.db.execute(
+        for summary in summaries:
+
+            file = Path(
+                f"data/html/{summary.id}.html"
+            )
+
+            if not file.exists():
+
+                print(
+                    f"Missing HTML: {file}"
+                )
+
+                continue
+
+
+            html = file.read_text(
+                encoding="utf-8"
+            )
+
+
+            self.insert_round(
+                summary
+            )
+
+
+            holes = parse_holes(
+                html,
+                summary.id,
+            )
+
+            self.insert_holes(
+                holes
+            )
+
+
+            shots = parse_shots(
+                html,
+                summary.id,
+            )
+
+            self.insert_shots(
+                shots
+            )
+
+
+
+    # ---------------------------------------------------------
+    # Insert round
+    # ---------------------------------------------------------
+
+    def insert_round(
+        self,
+        round_summary: RoundSummary,
+    ):
+
+        self.database.execute(
+
             """
             INSERT OR REPLACE INTO rounds
             (
@@ -40,40 +200,74 @@ class Importer:
             )
             VALUES (?, ?, ?, ?)
             """,
+
             (
-                summary.id,
-                summary.played_at.isoformat(),
-                summary.course,
-                summary.score,
-            ),
+                round_summary.id,
+                round_summary.played_at.isoformat(),
+                round_summary.course,
+                round_summary.score,
+            )
+
         )
 
-        #
-        # Remove existing shots for this round.
-        #
-        self.db.execute(
-            """
-            DELETE FROM shots
-            WHERE round_id = ?
-            """,
-            (summary.id,),
-        )
+        self.database.commit()
 
-        #
-        # Parse shots.
-        #
-        shots = parse_shots(html)
 
-        #
-        # Insert shots.
-        #
+    # ---------------------------------------------------------
+    # Insert holes
+    # ---------------------------------------------------------
+
+    def insert_holes(
+        self,
+        holes: list[Hole],
+    ):
+
+        for hole in holes:
+
+            self.database.execute(
+
+                """
+                INSERT OR REPLACE INTO holes
+                (
+                    round_id,
+                    hole,
+                    par,
+                    score,
+                    putts
+                )
+                VALUES (?, ?, ?, ?, ?)
+                """,
+
+                (
+                    hole.round_id,
+                    hole.hole,
+                    hole.par,
+                    hole.score,
+                    hole.putts,
+                )
+
+            )
+
+        self.database.commit()
+
+
+    # ---------------------------------------------------------
+    # Insert shots
+    # ---------------------------------------------------------
+
+    def insert_shots(
+        self,
+        shots: list[Shot],
+    ):
+
         for shot in shots:
 
-            self.db.execute(
+            self.database.execute(
+
                 """
-                INSERT INTO shots
+                INSERT OR REPLACE INTO shots
                 (
-                    golf4watch_id,
+                    id,
                     round_id,
                     hole,
                     club,
@@ -86,9 +280,10 @@ class Importer:
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
+
                 (
                     shot.id,
-                    summary.id,
+                    shot.round_id,
                     shot.hole,
                     shot.club,
                     shot.distance,
@@ -97,56 +292,8 @@ class Importer:
                     shot.lon_start,
                     shot.lat_end,
                     shot.lon_end,
-                ),
-            )
-
-    def import_directory(
-        self,
-        summaries: list[RoundSummary],
-        html_directory: str = "data/html",
-    ) -> None:
-        """
-        Import every cached HTML file.
-        """
-
-        directory = Path(html_directory)
-
-        summary_lookup = {
-            summary.id: summary
-            for summary in summaries
-        }
-
-        html_files = sorted(directory.glob("*.html"))
-
-        print(f"Importing {len(html_files)} cached rounds...\n")
-
-        for index, html_file in enumerate(html_files, start=1):
-
-            round_id = int(html_file.stem)
-
-            summary = summary_lookup.get(round_id)
-
-            if summary is None:
-                print(
-                    f"[{index:02}/{len(html_files)}] "
-                    f"Skipping {round_id} (summary not found)"
                 )
-                continue
 
-            print(
-                f"[{index:02}/{len(html_files)}] "
-                f"{summary.course} ({summary.played_at.date()})"
             )
 
-            html = html_file.read_text(
-                encoding="utf-8"
-            )
-
-            try:
-                with self.db.transaction():
-                    self.import_round(summary, html)
-
-            except Exception as exc:
-                print(f"   ❌ Failed: {exc}")
-
-        print("\n✅ Import complete.")
+        self.database.commit()

@@ -60,3 +60,5 @@ class SyncEngine:
             )
 
         print("\nSynchronization complete.")
+        
+        return summaries

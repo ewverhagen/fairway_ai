@@ -1,7 +1,0 @@
-beautifulsoup4
-lxml
-python-dotenv
-requests
-rich
-sqlalchemy
-typer

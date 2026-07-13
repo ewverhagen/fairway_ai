@@ -24,7 +24,7 @@ from fairway_ai.models import (
 # ---------------------------------------------------------------------------
 
 
-@dataclass(slots=True)
+@dataclass
 class ShotVector:
     """
     Golf shot represented as a 2D vector.
@@ -115,7 +115,7 @@ class ShotVector:
 # ---------------------------------------------------------------------------
 
 
-@dataclass(slots=True)
+@dataclass
 class NormalizedShot:
     """
     Shot expressed relative to the intended direction of play.
