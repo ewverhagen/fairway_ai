@@ -257,7 +257,7 @@ class PerformanceAnalyzer:
 
 
 
-            if len(detail.holes) != 18:
+            if len(detail.holes) == 0:
 
                 continue
 
@@ -298,6 +298,25 @@ class PerformanceAnalyzer:
         return grouped
 
     # ---------------------------------------------------------
+    # Normalize score
+    # ---------------------------------------------------------
+
+    def _normalize_score(
+        self,
+        score: float,
+        holes_played: int,
+    ):
+
+        if holes_played == 0:
+
+            return score
+
+        return score * (
+            18 / holes_played
+        )
+
+
+    # ---------------------------------------------------------
     # Scoring
     # ---------------------------------------------------------
 
@@ -324,8 +343,11 @@ class PerformanceAnalyzer:
         for round_summary in rounds:
 
             holes = holes_by_round.get(
+
                 round_summary.id,
+
                 []
+
             )
 
 
@@ -334,20 +356,51 @@ class PerformanceAnalyzer:
                 continue
 
 
+            holes_played = len(
+                holes
+            )
+
+
             total_par = sum(
+
                 hole.par
+
                 for hole in holes
+
+            )
+
+
+            normalized_score = self._normalize_score(
+
+                round_summary.score,
+
+                holes_played,
+
+            )
+
+
+            normalized_par = (
+
+                total_par
+
+                * (
+                    18 / holes_played
+                )
+
             )
 
 
             scores.append(
-                round_summary.score
+                normalized_score
             )
 
 
             vs_par.append(
-                round_summary.score
-                - total_par
+
+                normalized_score
+
+                - normalized_par
+
             )
 
 
@@ -378,19 +431,34 @@ class PerformanceAnalyzer:
         return {
 
             "average_score":
-                mean(scores),
+
+                mean(
+                    scores
+                ),
 
             "average_vs_par":
-                mean(vs_par),
+
+                mean(
+                    vs_par
+                ),
 
             "par3_average":
-                mean(par3),
+
+                mean(
+                    par3
+                ),
 
             "par4_average":
-                mean(par4),
+
+                mean(
+                    par4
+                ),
 
             "par5_average":
-                mean(par5),
+
+                mean(
+                    par5
+                ),
 
         }
 
@@ -512,7 +580,10 @@ class PerformanceAnalyzer:
 
             "score":
                 mean(
-                    detail.score
+                    self._normalize_score(
+                        detail.score,
+                        len(detail.holes),
+                    )
                     for _, detail in recent
                 ),
 
