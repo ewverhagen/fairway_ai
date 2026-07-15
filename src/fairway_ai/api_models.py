@@ -55,6 +55,8 @@ class Round:
     date: str
 
     score: int
+    
+    holes_played: int
 
     stableford: int
 
@@ -135,6 +137,30 @@ class Performance:
     greens_in_regulation: float
 
     driving_distance: float
+
+
+# ---------------------------------------------------------
+# Performance Index
+# ---------------------------------------------------------
+
+@dataclass
+class PerformanceIndexRow:
+
+    tee_game: float
+
+    approach: float
+
+    putting: float
+
+
+@dataclass
+class PerformanceIndex:
+
+    last_round: PerformanceIndexRow
+
+    recent: PerformanceIndexRow
+
+    overall: PerformanceIndexRow
 
 
 # ----------------------------------------------------------------------

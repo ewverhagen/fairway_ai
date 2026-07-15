@@ -26,6 +26,10 @@ from .club import ClubAnalyzer
 @dataclass
 class PerformanceStats:
 
+    # ---------------------------------------------------------
+    # Lifetime
+    # ---------------------------------------------------------
+
     average_score: float
 
     average_vs_par: float
@@ -45,6 +49,10 @@ class PerformanceStats:
     putts_per_hole: float
 
 
+    # ---------------------------------------------------------
+    # Last Round
+    # ---------------------------------------------------------
+
     last_round_gir: float
 
     last_round_green_reached: float
@@ -54,14 +62,39 @@ class PerformanceStats:
     last_round_putts: float
 
 
+    # ---------------------------------------------------------
+    # Current Form
+    # ---------------------------------------------------------
+
     recent_score: float
 
     recent_gir: float
 
     recent_putts_per_hole: float
 
-    recent_driver_distance: float    # ← add this
+    recent_driver_distance: float
 
+    recent_green_reached: float
+
+
+    # ---------------------------------------------------------
+    # Last 10 Rounds
+    # ---------------------------------------------------------
+
+    ten_round_score: float
+
+    ten_round_gir: float
+
+    ten_round_green_reached: float
+
+    ten_round_driver_distance: float
+
+    ten_round_putts_per_hole: float
+
+
+    # ---------------------------------------------------------
+    # Trends
+    # ---------------------------------------------------------
 
     score_trend: float
 
@@ -120,8 +153,11 @@ class PerformanceAnalyzer:
         recent = self._recent_form(
             rounds
         )
+        ten_round = self._ten_round_form(
+            rounds
+        )
 
-
+    
         #
         # Last round
         #
@@ -185,7 +221,7 @@ class PerformanceAnalyzer:
                 last_driver,
 
             last_round_putts=
-                last_round[1].putts,
+                last_round[1].putts / len(last_round[1].holes),
 
 
             #
@@ -203,7 +239,9 @@ class PerformanceAnalyzer:
 
             recent_driver_distance=
                 recent["driver_distance"],
-
+                
+            recent_green_reached=
+                recent["green_reached"],
 
             #
             # Trends
@@ -218,7 +256,8 @@ class PerformanceAnalyzer:
                 - approach["gir"],
 
             green_reached_trend=
-                0,
+                recent["green_reached"]
+                - approach["green_reached"],
 
             driver_trend=
                 recent["driver_distance"]
@@ -227,10 +266,27 @@ class PerformanceAnalyzer:
             putts_per_hole_trend=
                 recent["putts"]
                 - putting,
+                
+            #
+            # Last 10 rounds
+            #
+
+            ten_round_score=
+                ten_round["score"],
+
+            ten_round_gir=
+                ten_round["gir"],
+
+            ten_round_green_reached=
+                ten_round["green_reached"],
+
+            ten_round_driver_distance=
+                ten_round["driver_distance"],
+
+            ten_round_putts_per_hole=
+                ten_round["putts"],
 
         )
-
-
 
     # ---------------------------------------------------------
     # Load only complete rounds
@@ -547,7 +603,7 @@ class PerformanceAnalyzer:
         )
 
     # ---------------------------------------------------------
-    # Current Form
+    # Recent Form
     # ---------------------------------------------------------
 
     def _recent_form(
@@ -559,9 +615,6 @@ class PerformanceAnalyzer:
         recent = rounds[-5:]
 
 
-        approach = self._approach()
-
-
         round_ids = [
 
             summary.id
@@ -569,6 +622,11 @@ class PerformanceAnalyzer:
             for summary, _ in recent
 
         ]
+
+
+        approach = self._approach(
+            round_ids=round_ids
+        )
 
 
         driver = self._driver(
@@ -590,6 +648,9 @@ class PerformanceAnalyzer:
             "gir":
                 approach["gir"],
 
+            "green_reached":
+                approach["green_reached"],
+
             "putts":
                 mean(
                     detail.putts / len(detail.holes)
@@ -597,6 +658,83 @@ class PerformanceAnalyzer:
                 ),
 
             "driver_distance":
+                driver,
+
+        }
+        
+        # ---------------------------------------------------------
+    # Last 10 Rounds
+    # ---------------------------------------------------------
+
+    def _ten_round_form(
+        self,
+        rounds,
+    ):
+
+        recent = rounds[-10:]
+
+
+        round_ids = [
+
+            summary.id
+
+            for summary, _ in recent
+
+        ]
+
+
+        approach = self._approach(
+            round_ids=round_ids
+        )
+
+
+        driver = self._driver(
+            round_ids=round_ids
+        )
+
+
+        return {
+
+            "score":
+
+                mean(
+
+                    self._normalize_score(
+
+                        detail.score,
+
+                        len(detail.holes),
+
+                    )
+
+                    for _, detail in recent
+
+                ),
+
+
+            "gir":
+
+                approach["gir"],
+
+
+            "green_reached":
+
+                approach["green_reached"],
+
+
+            "putts":
+
+                mean(
+
+                    detail.putts / len(detail.holes)
+
+                    for _, detail in recent
+
+                ),
+
+
+            "driver_distance":
+
                 driver,
 
         }

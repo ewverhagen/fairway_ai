@@ -23,6 +23,7 @@ from .html_round import HTMLRoundParser
 
 from .performance import PerformanceAnalyzer
 from fairway_ai.insights import InsightsAnalyzer
+from .performance_index import PerformanceIndexAnalyzer
 
 from .api_models import (
     Dashboard,
@@ -32,6 +33,7 @@ from .api_models import (
     Clubs,
     ClubDetail,
     Performance,
+    PerformanceIndex,
 )
 
 
@@ -187,8 +189,6 @@ class API:
 
         )
 
-
-
     # ---------------------------------------------------------
     # Rounds
     # ---------------------------------------------------------
@@ -213,14 +213,12 @@ class API:
         driver_distances = {}
 
 
-
         for shot in shots:
 
 
             if shot.club != "Driver":
 
                 continue
-
 
 
             driver_distances.setdefault(
@@ -236,9 +234,7 @@ class API:
             )
 
 
-
         items = []
-
 
 
         for item in rounds:
@@ -264,7 +260,6 @@ class API:
             )
 
 
-
             date = (
 
                 item.played_at.isoformat()
@@ -280,6 +275,28 @@ class API:
 
             )
 
+
+            #
+            # Determine whether this was
+            # a 9- or 18-hole round.
+            #
+
+            detail = self.html_parser.parse(
+
+                f"data/html/{item.id}.html"
+
+            )
+
+
+            holes_played = (
+
+                len(detail.holes)
+
+                if detail is not None
+
+                else 0
+
+            )
 
 
             items.append(
@@ -304,12 +321,13 @@ class API:
 
                     putts=0,
 
-                    driving_distance=driving_distance
+                    driving_distance=driving_distance,
+
+                    holes_played=holes_played,
 
                 )
 
             )
-
 
 
         return Rounds(
@@ -520,6 +538,9 @@ class API:
             "recent_driver_distance":
 
                 stats.recent_driver_distance,
+                
+            "recent_green_reached":
+                stats.recent_green_reached,
 
 
             # -------------------------------------------------
@@ -549,10 +570,49 @@ class API:
             "putts_per_hole_trend":
 
                 stats.putts_per_hole_trend,
+                
+            "ten_round_score":
+                stats.ten_round_score,
+
+            "ten_round_gir":
+                stats.ten_round_gir,
+
+            "ten_round_green_reached":
+                stats.ten_round_green_reached,
+
+            "ten_round_driver_distance":
+                stats.ten_round_driver_distance,
+
+            "ten_round_putts_per_hole":
+                stats.ten_round_putts_per_hole,
+                
+                
 
         }
 
+    # ---------------------------------------------------------
+    # Performance Index
+    # ---------------------------------------------------------
 
+    def performance_index(
+        self,
+    ) -> PerformanceIndex:
+
+        performance = PerformanceAnalyzer(
+
+            self.repository
+
+        ).analyze()
+
+
+        analyzer = PerformanceIndexAnalyzer(
+
+            performance
+
+        )
+
+
+        return analyzer.analyze()
 
     # ---------------------------------------------------------
     # Clubs

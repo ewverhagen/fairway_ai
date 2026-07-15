@@ -11,6 +11,7 @@ python3 bridge.py round-detail <id>
 python3 bridge.py clubs
 python3 bridge.py club <name>
 python3 bridge.py performance
+python3 bridge.py performance-index
 python3 bridge.py insights
 python3 bridge.py sync <email> <password>
 """
@@ -54,6 +55,7 @@ sys.path.insert(
 from fairway_ai.api import API
 from fairway_ai.database import Database
 from fairway_ai.repository import Repository
+from fairway_ai.settings import load_settings
 
 
 # ---------------------------------------------------------
@@ -389,7 +391,18 @@ def main():
         output(
             api.performance()
         )
+        
+    elif command == "settings":
 
+        output(
+            load_settings()
+        )
+
+    elif command == "performance-index":
+
+        output(
+            api.performance_index()
+        )
 
     elif command == "insights":
 
